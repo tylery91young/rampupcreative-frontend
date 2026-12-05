@@ -105,6 +105,7 @@ async function handle(context) {
   if (env.TURNSTILE_SECRET) {
     const token = String(body.turnstileToken || "");
     if (!token || token.length > 2048) {
+      console.log("turnstile missing token", token.length);
       return json({ ok: false, error: "Please complete the verification checkbox." }, 400);
     }
     try {
@@ -125,9 +126,14 @@ async function handle(context) {
         (testKey || (outcome.action === TURNSTILE_ACTION && hostnameAllowed(env, outcome.hostname)));
       turnstileOk = passed ? 1 : 0;
       if (!passed) {
+        console.log("turnstile rejected", JSON.stringify({
+          success: outcome.success, action: outcome.action, hostname: outcome.hostname,
+          errors: outcome["error-codes"],
+        }));
         return json({ ok: false, error: "Verification failed. Please try again." }, 400);
       }
-    } catch {
+    } catch (err) {
+      console.log("turnstile error", String(err));
       return json({ ok: false, error: "Verification service unavailable. Please try again." }, 503);
     }
   }
@@ -143,6 +149,7 @@ async function handle(context) {
     ).bind(name, email, phone || null, message, page || null, ip || null, ua || null, turnstileOk, spam ? "spam" : "new").run();
     id = res.meta && res.meta.last_row_id;
   } catch (err) {
+    console.log("d1 insert failed", String(err));
     return json({ ok: false, error: "Could not save your message. Please email tyler@rampupcreative.com." }, 500);
   }
 
