@@ -158,6 +158,7 @@ async function handle(context) {
     const s = { id, name, email, phone, message, page, ip };
     if (env.RESEND_API_KEY) context.waitUntil(sendEmail(env, s));
     if (env.NTFY_TOPIC) context.waitUntil(sendPush(env, s));
+    else console.log("ntfy skipped: NTFY_TOPIC not set");
   }
 
   return json({ ok: true, id });
@@ -194,28 +195,29 @@ async function sendEmail(env, s) {
 
 // Phone push notification via ntfy (https://ntfy.sh): install the ntfy app and
 // subscribe to the topic in NTFY_TOPIC. Treat the topic name like a password.
+// Uses ntfy's JSON publish format so nothing depends on custom request headers.
 async function sendPush(env, s) {
-  const server = (env.NTFY_SERVER || "https://ntfy.sh").replace(/\/+$/, "");
-  const ascii = (v) => String(v || "").replace(/[^ -~]/g, "").slice(0, 200);
+  const server = (env.NTFY_SERVER || "https://ntfy.sh").replace(/[/]+$/, "");
   const tel = digits(s.phone);
-  const actions = [
-    tel ? `view, Call, tel:${tel.length === 10 ? "+1" + tel : "+" + tel}` : "",
-    `view, Email, mailto:${encodeURIComponent(s.email)}`,
-  ].filter(Boolean).join("; ");
+  const actions = [];
+  if (tel) actions.push({ action: "view", label: "Call", url: "tel:" + (tel.length === 10 ? "+1" + tel : "+" + tel) });
+  actions.push({ action: "view", label: "Email", url: "mailto:" + s.email });
   try {
-    await fetch(`${server}/${encodeURIComponent(env.NTFY_TOPIC)}`, {
+    const res = await fetch(server, {
       method: "POST",
-      headers: {
-        Title: ascii(`New inquiry from ${s.name}`) || "New inquiry",
-        Priority: "high",
-        Tags: "camera",
-        Click: "https://rampupcreative.com/admin",
-        Actions: actions,
-      },
-      body: `${s.name} · ${s.phone}
-${s.email}
-
-${s.message.slice(0, 1000)}`,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        topic: env.NTFY_TOPIC,
+        title: ("New inquiry from " + s.name).slice(0, 200),
+        message: [s.name + " · " + s.phone, s.email, "", s.message.slice(0, 1000)].join("\n"),
+        priority: 4,
+        tags: ["camera"],
+        click: "https://rampupcreative.com/admin",
+        actions,
+      }),
     });
-  } catch (_) { /* best effort */ }
+    console.log("ntfy status", res.status, res.ok ? "" : (await res.text()).slice(0, 300));
+  } catch (err) {
+    console.log("ntfy error", String(err));
+  }
 }
