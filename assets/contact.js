@@ -8,17 +8,10 @@
 
   // Links like /contact/?topic=proposal pre-start the message.
   var starters = {
-    proposal: "Hi Tyler! I'm planning a proposal and would love your help capturing it.
-
-Date (or rough timeframe): 
-Location idea: 
-Photos, drone video, or both: 
-",
-    engagement: "Hi Tyler! We're engaged and looking to book an engagement session.
-
-Date (or rough timeframe): 
-Location idea: 
-"
+    proposal: "Hi Tyler! I'm planning a proposal and would love your help capturing it.\n\n" +
+      "Date (or rough timeframe): \nLocation idea: \nPhotos, drone video, or both: \n",
+    engagement: "Hi Tyler! We're engaged and looking to book an engagement session.\n\n" +
+      "Date (or rough timeframe): \nLocation idea: \n"
   };
   var topic = new URLSearchParams(location.search).get("topic");
   if (starters[topic] && !form.message.value) form.message.value = starters[topic];
