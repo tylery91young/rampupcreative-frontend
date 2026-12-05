@@ -59,7 +59,6 @@ Location idea:
       .then(function (res) {
         if (res.ok && res.body.ok) {
           form.reset();
-          if (window.turnstile) { try { window.turnstile.reset(); } catch (_) {} }
           setStatus("ok", "Thanks — your message is in. I'll be in touch soon.");
         } else {
           setStatus("err", res.body && res.body.error ? res.body.error : "Something went wrong. Please email tyler@rampupcreative.com directly.");
@@ -69,6 +68,8 @@ Location idea:
         setStatus("err", "Network error. Please email tyler@rampupcreative.com directly.");
       })
       .finally(function () {
+        // Turnstile tokens are single-use: get a fresh one for any retry.
+        if (window.turnstile) { try { window.turnstile.reset(); } catch (_) {} }
         btn.disabled = false;
         btn.textContent = original;
       });

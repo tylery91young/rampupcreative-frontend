@@ -20,6 +20,20 @@ function isSpam(env, { phone, message }) {
   return false;
 }
 
+// Hostnames the Turnstile widget may be solved on. Override with a comma-separated
+// TURNSTILE_HOSTNAMES env var. Preview deploys (<hash>.rampupcreative-frontend.pages.dev)
+// are allowed too.
+const TURNSTILE_HOSTNAMES = ["rampupcreative.com", "www.rampupcreative.com", "rampupcreative-frontend.pages.dev"];
+const TURNSTILE_ACTION = "contact";
+
+function hostnameAllowed(env, hostname) {
+  const list = env.TURNSTILE_HOSTNAMES
+    ? String(env.TURNSTILE_HOSTNAMES).split(",").map((h) => h.trim().toLowerCase()).filter(Boolean)
+    : TURNSTILE_HOSTNAMES;
+  const h = String(hostname || "").toLowerCase();
+  return list.includes(h) || h.endsWith(".rampupcreative-frontend.pages.dev");
+}
+
 const json = (obj, status = 200, headers = {}) =>
   new Response(JSON.stringify(obj), {
     status,
@@ -54,14 +68,17 @@ async function handle(context) {
   const message = String(body.message || "").trim();
   const page = String(body.page || "").trim().slice(0, 120);
 
-  if (!name || !email || !message) {
-    return json({ ok: false, error: "Please fill in your name, email, and a message." }, 400);
+  if (!name || !email || !phone || !message) {
+    return json({ ok: false, error: "Please fill in your name, email, phone number, and a message." }, 400);
   }
   if (name.length > MAX.name || email.length > MAX.email || phone.length > MAX.phone || message.length > MAX.message) {
     return json({ ok: false, error: "One of the fields is too long." }, 400);
   }
   if (!EMAIL_RE.test(email)) {
     return json({ ok: false, error: "That email address doesn't look right." }, 400);
+  }
+  if (digits(phone).length < 7) {
+    return json({ ok: false, error: "That phone number doesn't look right." }, 400);
   }
 
   if (!env.DB) {
@@ -87,7 +104,7 @@ async function handle(context) {
   let turnstileOk = 0;
   if (env.TURNSTILE_SECRET) {
     const token = String(body.turnstileToken || "");
-    if (!token) {
+    if (!token || token.length > 2048) {
       return json({ ok: false, error: "Please complete the verification checkbox." }, 400);
     }
     try {
@@ -98,10 +115,16 @@ async function handle(context) {
       const verify = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
         method: "POST",
         body: form,
+        signal: AbortSignal.timeout(10000),
       });
+      if (!verify.ok) throw new Error("siteverify " + verify.status);
       const outcome = await verify.json();
-      turnstileOk = outcome.success ? 1 : 0;
-      if (!outcome.success) {
+      // Cloudflare's test secrets (1x…/2x…/3x…) return placeholder action/hostname.
+      const testKey = /^[123]x0{10,}/.test(env.TURNSTILE_SECRET);
+      const passed = outcome.success === true &&
+        (testKey || (outcome.action === TURNSTILE_ACTION && hostnameAllowed(env, outcome.hostname)));
+      turnstileOk = passed ? 1 : 0;
+      if (!passed) {
         return json({ ok: false, error: "Verification failed. Please try again." }, 400);
       }
     } catch {
@@ -123,9 +146,11 @@ async function handle(context) {
     return json({ ok: false, error: "Could not save your message. Please email tyler@rampupcreative.com." }, 500);
   }
 
-  // Email notification (non-blocking, best effort).
-  if (env.RESEND_API_KEY && !spam) {
-    context.waitUntil(sendEmail(env, { id, name, email, phone, message, page, ip }));
+  // Notifications (non-blocking, best effort).
+  if (!spam) {
+    const s = { id, name, email, phone, message, page, ip };
+    if (env.RESEND_API_KEY) context.waitUntil(sendEmail(env, s));
+    if (env.NTFY_TOPIC) context.waitUntil(sendPush(env, s));
   }
 
   return json({ ok: true, id });
@@ -156,6 +181,34 @@ async function sendEmail(env, s) {
         subject: `New inquiry from ${s.name}`,
         html,
       }),
+    });
+  } catch (_) { /* best effort */ }
+}
+
+// Phone push notification via ntfy (https://ntfy.sh): install the ntfy app and
+// subscribe to the topic in NTFY_TOPIC. Treat the topic name like a password.
+async function sendPush(env, s) {
+  const server = (env.NTFY_SERVER || "https://ntfy.sh").replace(/\/+$/, "");
+  const ascii = (v) => String(v || "").replace(/[^ -~]/g, "").slice(0, 200);
+  const tel = digits(s.phone);
+  const actions = [
+    tel ? `view, Call, tel:${tel.length === 10 ? "+1" + tel : "+" + tel}` : "",
+    `view, Email, mailto:${encodeURIComponent(s.email)}`,
+  ].filter(Boolean).join("; ");
+  try {
+    await fetch(`${server}/${encodeURIComponent(env.NTFY_TOPIC)}`, {
+      method: "POST",
+      headers: {
+        Title: ascii(`New inquiry from ${s.name}`) || "New inquiry",
+        Priority: "high",
+        Tags: "camera",
+        Click: "https://rampupcreative.com/admin",
+        Actions: actions,
+      },
+      body: `${s.name} · ${s.phone}
+${s.email}
+
+${s.message.slice(0, 1000)}`,
     });
   } catch (_) { /* best effort */ }
 }

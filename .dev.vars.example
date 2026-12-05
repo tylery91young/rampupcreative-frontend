@@ -15,4 +15,8 @@ TURNSTILE_SECRET="1x0000000000000000000000000000000AA"
 # Email notifications via Resend (https://resend.com). Leave blank to disable.
 RESEND_API_KEY=""
 NOTIFY_EMAIL="tyler@rampupcreative.com"
+
+# Phone push notifications via ntfy (install the ntfy app, subscribe to this topic).
+# Leave blank to disable. Treat the topic name like a password.
+NTFY_TOPIC=""
 FROM_EMAIL="Ramp Up Creative <noreply@rampupcreative.com>"

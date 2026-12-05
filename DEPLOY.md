@@ -129,6 +129,7 @@ preview URL fully working). Mark the secret ones as "Encrypt":
 | `ADMIN_SECRET` | `python -c "import secrets;print(secrets.token_hex(32))"` | ✅ |
 | `TURNSTILE_SECRET` | from step 3 | ✅ |
 | `RESEND_API_KEY` | from step 4 (or omit) | ✅ |
+| `NTFY_TOPIC` | random topic name for phone push via the ntfy app (or omit) | ✅ |
 | `NOTIFY_EMAIL` | `tyler@rampupcreative.com` | — |
 | `FROM_EMAIL` | `Ramp Up Creative <noreply@rampupcreative.com>` | — |
 

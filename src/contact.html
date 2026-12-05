@@ -32,8 +32,8 @@ scripts: <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" asy
             <input id="cf-email" name="email" type="email" autocomplete="email" required maxlength="200">
           </div>
           <div class="field">
-            <label for="cf-phone">Phone number <span class="muted">(optional)</span></label>
-            <input id="cf-phone" name="phone" type="tel" autocomplete="tel" maxlength="40">
+            <label for="cf-phone">Phone number</label>
+            <input id="cf-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" required>
           </div>
           <div class="field">
             <label for="cf-message">Tell me about your project</label>
@@ -45,7 +45,7 @@ scripts: <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" asy
             <label>Company website<input name="company_website" type="text" tabindex="-1" autocomplete="off"></label>
           </div>
 
-          <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="light"></div>
+          <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-action="contact" data-theme="light"></div>
 
           <button class="btn btn--accent btn--block" type="submit" style="margin-top:14px">Send message</button>
           <p class="form-note">Protected by Cloudflare Turnstile. Your details are only used to reply to your inquiry.</p>
