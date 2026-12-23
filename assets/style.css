@@ -541,5 +541,7 @@ body.home .site-header.is-stuck .site-nav a.nav-cta { background: var(--ink); co
 .js .reveal:nth-child(3) { transition-delay: .16s; }
 .js .reveal:nth-child(4) { transition-delay: .24s; }
 @media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } }
-.video-card--wide { max-width: 1100px; margin: 0 auto; }
-.video-card--wide video { height: auto; aspect-ratio: 16 / 9; }
+.hero--tall .hero-inner { min-height: min(82vh, 820px); min-height: min(82svh, 820px); }
+.feature-split { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: center; max-width: 980px; margin: 0 auto; }
+@media (max-width: 760px) { .feature-split { grid-template-columns: minmax(0, 1fr); } .feature-split .video-card--vertical { max-width: 360px; width: 100%; margin: 0 auto; } }
+.video-card--vertical video { height: auto; aspect-ratio: 9 / 16; }
