@@ -541,3 +541,5 @@ body.home .site-header.is-stuck .site-nav a.nav-cta { background: var(--ink); co
 .js .reveal:nth-child(3) { transition-delay: .16s; }
 .js .reveal:nth-child(4) { transition-delay: .24s; }
 @media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } }
+.video-card--wide { max-width: 1100px; margin: 0 auto; }
+.video-card--wide video { height: auto; aspect-ratio: 16 / 9; }

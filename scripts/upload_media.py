@@ -147,6 +147,29 @@ MEDIA += [
 for n, slug in PROPOSAL_GALLERY:
     MEDIA.append((f"{PRO}/engagement/proposal-{n}.jpg", f"photos/proposal/{slug}.jpg", "photo+thumb", 2000))
 
+# ---- construction (Dec 2026) ------------------------------------------
+# Two active sites flown 2026-12-18. Sources are the edited Lightroom exports,
+# renamed <site>-<DJI number>.jpg; a curated 24 of the 71 (near-duplicates dropped).
+# ConstructionVideo.mp4 is "Website 1080 Horizontal.mp4" as delivered: 1080p, 29 s,
+# 14 MB, no audio, already faststart, so it is uploaded unchanged. Poster:
+#   ffmpeg -ss 22 -i ConstructionVideo.mp4 -frames:v 1 -q:v 2 ConstructionVideo-poster.jpg
+CON = "2026/12"
+CONSTRUCTION_GALLERY = [
+    ("holladay", ["0144", "0133", "0117", "0130", "0107", "0122", "0135", "0119",
+                  "0127", "0112", "0136", "0137", "0126", "0150"]),
+    ("taylorsville", ["0075", "0095", "0066", "0084", "0103", "0071", "0097", "0091",
+                      "0073", "0100"]),
+]
+MEDIA += [
+    (f"{CON}/ConstructionVideo.mp4",        "video/construction.mp4",              "video", 0),
+    (f"{CON}/ConstructionVideo-poster.jpg", "photos/construction/video-poster.jpg", "photo", 1920),
+]
+for site, nums in CONSTRUCTION_GALLERY:
+    for n in nums:
+        MEDIA.append((f"{CON}/construction/{site}-{n}.jpg",
+                      f"photos/construction/{site}-utah-construction-drone-{n}.jpg",
+                      "photo+thumb", 2000))
+
 BIG_VIDEO_WARN_MB = 25
 
 
