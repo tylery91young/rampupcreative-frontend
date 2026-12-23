@@ -168,14 +168,10 @@ MEDIA += [
     (f"{CON}/ConstructionVertical.mp4",        "video/construction-vertical.mp4",              "video", 0),
     (f"{CON}/ConstructionVertical-poster.jpg", "photos/construction/vertical-poster.jpg",      "photo", 1600),
 ]
-# Published keys are numbered, not named by site: the page must not reveal
-# where these projects are.
-_i = 0
 for site, nums in CONSTRUCTION_GALLERY:
     for n in nums:
-        _i += 1
         MEDIA.append((f"{CON}/construction/{site}-{n}.jpg",
-                      f"photos/construction/construction-drone-photo-{_i:02d}.jpg",
+                      f"photos/construction/{site}-utah-construction-drone-{n}.jpg",
                       "photo+thumb", 2000))
 
 BIG_VIDEO_WARN_MB = 25
